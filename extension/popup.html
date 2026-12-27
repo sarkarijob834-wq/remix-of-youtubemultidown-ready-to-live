@@ -1,0 +1,492 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Smule Downloader</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --cream: #FAF5EC;
+        --card: #FFFDF6;
+        --ink: #1a1a1a;
+        --ink-2: #3a3128;
+        --muted: #6b6459;
+        --orange: #E85D3F;
+        --orange-2: #d55031;
+        --lemon: #F4C948;
+        --green: #4CAF50;
+        --blue: #3E78B2;
+        --border: #1a1a1a;
+      }
+      * { box-sizing: border-box; }
+      body {
+        width: 400px;
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: var(--cream);
+        color: var(--ink);
+      }
+
+      /* ===== HEADER ===== */
+      header {
+        position: relative;
+        padding: 14px 16px 12px;
+        background: var(--ink);
+        color: var(--cream);
+        border-bottom: 3px solid var(--orange);
+        overflow: hidden;
+      }
+      header::before {
+        content:""; position:absolute; inset:0; opacity:.08; pointer-events:none;
+        background-image: repeating-linear-gradient(45deg, transparent 0 10px, var(--cream) 10px 11px);
+      }
+      .brand { display:flex; align-items:center; gap:10px; position:relative; }
+      .mark {
+        width:32px; height:32px; background:var(--orange); border:2px solid var(--cream);
+        display:grid; place-items:center; box-shadow:2px 2px 0 0 var(--cream);
+      }
+      .mark svg { width:16px; height:16px; }
+      .brand-text h1 { margin:0; font-size:13px; letter-spacing:0.18em; text-transform:uppercase; font-weight:900; }
+      .brand-text .tag { font-size:9px; opacity:0.7; letter-spacing:0.2em; text-transform:uppercase; }
+      .settings-btn {
+        position:absolute; top:12px; right:14px;
+        width:28px; height:28px; background:transparent; border:2px solid var(--cream);
+        color:var(--cream); cursor:pointer; padding:0; display:grid; place-items:center;
+      }
+      .settings-btn:hover { background:var(--cream); color:var(--ink); }
+      .page-info {
+        margin-top:10px; position:relative; display:flex; align-items:center; gap:8px;
+      }
+      .page-type {
+        font-size:8.5px; padding:2px 6px; background:var(--orange); color:#fff;
+        letter-spacing:0.15em; text-transform:uppercase; font-weight:900;
+        border:2px solid var(--cream);
+      }
+      .page-title {
+        flex:1; font-size:11px; opacity:0.9; line-height:1.35;
+        white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+      }
+
+      /* ===== STATUS ===== */
+      .status {
+        display:grid; grid-template-columns: 1fr 1fr; gap:0;
+        border-bottom:2px solid var(--border); background: var(--card);
+      }
+      .stat {
+        display:flex; align-items:center; gap:8px;
+        padding:9px 14px; font-size:10px; text-transform:uppercase;
+        letter-spacing:0.15em; font-weight:800;
+      }
+      .stat + .stat { border-left:2px solid var(--border); }
+      .dot { width:9px; height:9px; border-radius:50%; background:#ccc; box-shadow:0 0 0 2px var(--card), 0 0 0 3px var(--border); }
+      .dot.on { background: var(--green); animation: pulse 1.6s ease-in-out infinite; }
+      @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.55; } }
+      .stat .count { margin-left:auto; font-size:11px; background:var(--ink); color:var(--cream); padding:2px 6px; border-radius:2px; }
+      .stat .count.hidden { display:none; }
+
+      /* ===== TABS ===== */
+      .tabs { display:flex; background: var(--cream); border-bottom:2px solid var(--border); }
+      .tab {
+        flex:1; padding:9px 6px; text-align:center; font-size:9.5px;
+        letter-spacing:0.14em; text-transform:uppercase; font-weight:800;
+        cursor:pointer; background:transparent; border:none;
+        color:var(--muted); position:relative;
+      }
+      .tab.active { color:var(--ink); background:var(--card); }
+      .tab.active::after {
+        content:""; position:absolute; left:0; right:0; bottom:-2px; height:3px; background:var(--orange);
+      }
+      .tab + .tab { border-left:2px solid var(--border); }
+      .tab .badge {
+        display:inline-block; margin-left:4px; font-size:8.5px; padding:1px 5px;
+        background:var(--orange); color:#fff; border-radius:2px; vertical-align:middle;
+        min-width:14px;
+      }
+      .tab.hidden { display:none; }
+
+      main { padding:12px 14px 14px; max-height:520px; overflow-y:auto; }
+      main::-webkit-scrollbar { width:6px; }
+      main::-webkit-scrollbar-thumb { background:var(--ink); }
+      .pane { display:none; }
+      .pane.active { display:block; animation: fade .2s ease; }
+      @keyframes fade { from { opacity:0; transform: translateY(2px); } to { opacity:1; transform:none; } }
+
+      /* ===== RECORDING META CARD ===== */
+      .rec-card {
+        display:grid; grid-template-columns:64px 1fr; gap:10px;
+        border:2px solid var(--border); background:var(--card);
+        padding:8px; margin-bottom:10px;
+        box-shadow: 3px 3px 0 0 var(--border);
+      }
+      .rec-card img { width:64px; height:64px; object-fit:cover; border:2px solid var(--border); background:var(--cream); }
+      .rec-title { font-size:12px; font-weight:800; line-height:1.25; margin:0 0 3px; }
+      .rec-singer { font-size:10px; color:var(--muted); font-weight:700; }
+      .rec-stats { display:flex; gap:8px; margin-top:4px; font-size:9px; color:var(--muted); text-transform:uppercase; letter-spacing:0.1em; }
+
+      /* ===== SECTIONS / ROWS ===== */
+      .section { margin-top:12px; }
+      .section:first-child { margin-top:0; }
+      .label {
+        font-size:10px; font-weight:800; letter-spacing:0.16em;
+        text-transform:uppercase; color:var(--muted); margin-bottom:6px;
+        display:flex; align-items:center; gap:6px;
+      }
+      .label .kind-icon { width:12px; height:12px; }
+      .label .grow { flex:1; }
+
+      .row {
+        display:grid; grid-template-columns: 1fr auto auto; gap:6px; align-items:center;
+        border:2px solid var(--border); background:var(--card);
+        padding:8px 10px; margin-bottom:6px;
+        box-shadow: 3px 3px 0 0 var(--border);
+        transition: transform .1s ease, box-shadow .1s ease;
+      }
+      .row.playing { border-color: var(--green); background:#F5FFF3; }
+      .row:hover { transform: translate(-1px,-1px); box-shadow: 4px 4px 0 0 var(--border); }
+      .url {
+        font-size:10px; overflow:hidden; text-overflow:ellipsis;
+        white-space:nowrap; direction:rtl; text-align:left; font-family: ui-monospace, monospace;
+      }
+      .playing-tag {
+        display:inline-block; font-size:8px; padding:1px 4px; background:var(--green); color:#fff;
+        letter-spacing:0.15em; text-transform:uppercase; font-weight:900; margin-right:4px;
+      }
+      button {
+        border:2px solid var(--border); background:var(--orange); color:#fff;
+        font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:0.1em;
+        padding:6px 9px; cursor:pointer; font-family: inherit;
+        transition: transform .1s ease, box-shadow .1s ease;
+      }
+      button.ghost { background:var(--card); color:var(--ink); }
+      button.dark  { background:var(--ink); color:var(--cream); }
+      button.blue  { background:var(--blue); color:#fff; }
+      button.tiny  { padding:3px 6px; font-size:8.5px; letter-spacing:0.08em; }
+      button:hover { transform: translate(-1px,-1px); box-shadow: 2px 2px 0 0 var(--border); }
+      button:active { transform: translate(0,0); box-shadow: none; }
+      button:disabled { opacity:0.5; cursor:not-allowed; transform:none; box-shadow:none; }
+
+      .empty {
+        font-size:11px; padding:18px 14px; text-align:center; color:var(--muted);
+        border:2px dashed var(--border); background:var(--card);
+        line-height:1.5;
+      }
+      .empty b { color:var(--ink); }
+
+      /* ===== LIST TOOLBAR (playlist / profile) ===== */
+      .toolbar {
+        display:flex; gap:6px; margin-bottom:8px; align-items:center; flex-wrap:wrap;
+      }
+      .toolbar .search {
+        flex:1; min-width:120px; font-size:11px; padding:6px 8px;
+        border:2px solid var(--border); background:var(--card); font-family:inherit;
+        outline:none;
+      }
+      .toolbar .search:focus { box-shadow: 2px 2px 0 0 var(--border); }
+      .toolbar select {
+        font-size:9.5px; padding:5px 6px; border:2px solid var(--border);
+        background:var(--card); font-family:inherit; font-weight:800;
+        text-transform:uppercase; letter-spacing:0.1em; cursor:pointer;
+      }
+      .toolbar-actions { display:flex; gap:6px; width:100%; }
+      .toolbar-actions button { flex:1; }
+      .count-pill {
+        background:var(--ink); color:var(--cream); padding:3px 8px;
+        border-radius:2px; font-size:10px; font-weight:800;
+      }
+
+      /* ===== TILES (playlist/profile) ===== */
+      .tile {
+        display:grid; grid-template-columns: 44px 1fr auto; gap:10px; align-items:center;
+        border:2px solid var(--border); background:var(--card);
+        padding:6px 8px; margin-bottom:6px;
+        box-shadow: 3px 3px 0 0 var(--border);
+      }
+      .tile:hover { transform: translate(-1px,-1px); box-shadow: 4px 4px 0 0 var(--border); }
+      .tile-thumb {
+        width:44px; height:44px; border:2px solid var(--border); object-fit:cover;
+        background:var(--cream); display:grid; place-items:center; font-size:18px;
+      }
+      .tile-meta { min-width:0; }
+      .tile-title {
+        font-size:11px; font-weight:800; line-height:1.25;
+        display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+        overflow:hidden;
+      }
+      .tile-sub {
+        font-size:9px; color:var(--muted); margin-top:2px;
+        text-transform:uppercase; letter-spacing:0.08em; font-weight:700;
+        display:flex; gap:6px; flex-wrap:wrap;
+      }
+      .tile-sub .chip { padding:1px 4px; background:var(--cream); border:1px solid var(--border); }
+
+      .load-more {
+        width:100%; margin-top:4px; padding:10px; background:var(--ink); color:var(--cream);
+      }
+      .hidden { display:none !important; }
+
+      /* ===== QUEUE ===== */
+      .q-item {
+        display:grid; grid-template-columns: 40px 1fr auto; gap:8px; align-items:center;
+        border:2px solid var(--border); background:var(--card);
+        padding:6px 8px; margin-bottom:6px;
+        box-shadow: 3px 3px 0 0 var(--border);
+      }
+      .q-item.status-done  { background:#F5FFF3; }
+      .q-item.status-failed{ background:#FFF3F0; }
+      .q-item.status-running { background:#FFFBE6; }
+      .q-thumb { width:40px; height:40px; border:2px solid var(--border); object-fit:cover; background:var(--cream); }
+      .q-title { font-size:11px; font-weight:800; line-height:1.2; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      .q-status {
+        font-size:8.5px; text-transform:uppercase; letter-spacing:0.14em; font-weight:900;
+        padding:2px 6px; border:2px solid var(--border);
+      }
+      .q-status.status-pending { background:var(--cream); }
+      .q-status.status-running { background:var(--lemon); }
+      .q-status.status-done { background:var(--green); color:#fff; }
+      .q-status.status-failed{ background:var(--orange); color:#fff; }
+
+      /* ===== SETTINGS DRAWER ===== */
+      .drawer {
+        position:fixed; inset:0; background:rgba(0,0,0,0.4); display:none; z-index:10;
+      }
+      .drawer.open { display:block; }
+      .drawer-inner {
+        position:absolute; top:0; right:0; bottom:0; width:280px; background:var(--card);
+        border-left:3px solid var(--border); padding:16px; overflow-y:auto;
+      }
+      .drawer h3 { margin:0 0 12px; font-size:12px; letter-spacing:0.18em; text-transform:uppercase; }
+      .drawer label { display:flex; gap:8px; align-items:flex-start; margin-bottom:12px; font-size:11px; cursor:pointer; }
+      .drawer label input[type=checkbox] { margin-top:2px; }
+      .drawer label input[type=radio] { margin-top:2px; }
+      .drawer .fld { border:2px solid var(--border); padding:10px; margin-bottom:12px; background:var(--cream); }
+      .drawer .fld > .title { font-size:10px; font-weight:800; letter-spacing:0.14em; text-transform:uppercase; margin-bottom:8px; }
+      .drawer .close { margin-top:8px; width:100%; }
+
+      .foot {
+        margin-top:12px; padding-top:10px; border-top:1px dashed var(--border);
+        font-size:9px; color:var(--muted); text-align:center;
+        letter-spacing:0.1em; text-transform:uppercase; line-height:1.6;
+      }
+      .foot b { color:var(--ink); }
+      .promo {
+        display:flex; align-items:center; gap:10px;
+        padding:10px 12px; margin-top:12px;
+        background: var(--ink); color: var(--cream);
+        border:2px solid var(--border); box-shadow: 3px 3px 0 0 var(--orange);
+        text-decoration:none;
+        transition: transform .1s ease, box-shadow .1s ease;
+      }
+      .promo:hover { transform: translate(-1px,-1px); box-shadow: 4px 4px 0 0 var(--orange); }
+      .promo-icon {
+        width:36px; height:36px; flex-shrink:0;
+        background:var(--orange); border:2px solid var(--cream);
+        display:grid; place-items:center;
+        box-shadow: 2px 2px 0 0 var(--cream);
+      }
+      .promo-icon svg { width:18px; height:18px; }
+      .promo-text { flex:1; min-width:0; }
+      .promo-title {
+        font-size:11px; font-weight:900; letter-spacing:0.14em;
+        text-transform:uppercase; line-height:1.2;
+      }
+      .promo-sub {
+        font-size:9px; opacity:0.75; margin-top:2px;
+        letter-spacing:0.1em; text-transform:uppercase;
+      }
+      .promo-arrow { font-size:18px; font-weight:900; color:var(--orange); }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <div class="mark">
+          <svg viewBox="0 0 32 32" fill="none">
+            <rect x="11" y="4" width="10" height="12" rx="5" stroke="#FAF5EC" stroke-width="2.5"/>
+            <path d="M16 16 V24" stroke="#FAF5EC" stroke-width="3" stroke-linecap="square"/>
+            <path d="M9 22 L16 29 L23 22" stroke="#FAF5EC" stroke-width="3" stroke-linejoin="miter" stroke-linecap="square" fill="none"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Smule · Downloader</h1>
+          <div class="tag">v1.2 · CDN grabber</div>
+        </div>
+      </div>
+      <button class="settings-btn" id="btnSettings" title="Settings">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+      <div class="page-info">
+        <span class="page-type" id="pageType">SCANNING</span>
+        <span class="page-title" id="pageTitle">Loading current page…</span>
+      </div>
+    </header>
+
+    <div class="status">
+      <div class="stat">
+        <span class="dot" id="dotAudio"></span> Audio
+        <span class="count hidden" id="cntAudio">0</span>
+      </div>
+      <div class="stat">
+        <span class="dot" id="dotVideo"></span> Video
+        <span class="count hidden" id="cntVideo">0</span>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="media"    id="tabMedia">Media</button>
+      <button class="tab hidden"  data-tab="playlist" id="tabPlaylist">Playlist<span class="badge" id="badgePlaylist">0</span></button>
+      <button class="tab hidden"  data-tab="profile"  id="tabProfile">Profile<span class="badge" id="badgeProfile">0</span></button>
+      <button class="tab"         data-tab="queue"    id="tabQueue">Queue<span class="badge hidden" id="badgeQueue">0</span></button>
+    </div>
+
+    <main>
+      <!-- ============ MEDIA PANE ============ -->
+      <div class="pane active" id="paneMedia">
+        <div id="recCard"></div>
+
+        <div class="section">
+          <div class="label">
+            <svg class="kind-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            Audio (M4A / MP3)
+            <span class="grow"></span>
+            <button class="ghost tiny" id="copyAllAudio">Copy all</button>
+          </div>
+          <div id="audioList"></div>
+        </div>
+
+        <div class="section">
+          <div class="label">
+            <svg class="kind-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4V8Z"/></svg>
+            Video (MP4)
+            <span class="grow"></span>
+            <button class="ghost tiny" id="copyAllVideo">Copy all</button>
+          </div>
+          <div id="videoList"></div>
+        </div>
+
+        <div class="section" id="upNextSection" style="display:none">
+          <div class="label">
+            <svg class="kind-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            Up next on this page
+            <span class="grow"></span>
+            <button class="dark tiny" id="queueUpNext">Queue all</button>
+          </div>
+          <div id="upNextList"></div>
+        </div>
+      </div>
+
+      <!-- ============ PLAYLIST PANE ============ -->
+      <div class="pane" id="panePlaylist">
+        <div class="toolbar">
+          <input type="text" class="search" id="plSearch" placeholder="Search title or singer…" />
+          <select id="plSort">
+            <option value="default">Default</option>
+            <option value="plays">Most plays</option>
+            <option value="loves">Most loves</option>
+            <option value="title">Title A→Z</option>
+          </select>
+          <span class="count-pill" id="plCount">0</span>
+        </div>
+        <div class="toolbar-actions">
+          <button class="dark" id="plQueueAll">Queue all</button>
+          <button class="ghost" id="plCopyAll">Copy URLs</button>
+          <button class="ghost" id="plExport">Export ▾</button>
+        </div>
+        <div id="plList" style="margin-top:8px"></div>
+        <button class="load-more hidden" id="plLoadMore">Load more</button>
+      </div>
+
+      <!-- ============ PROFILE PANE ============ -->
+      <div class="pane" id="paneProfile">
+        <div class="toolbar">
+          <input type="text" class="search" id="prSearch" placeholder="Search recordings…" />
+          <select id="prTab">
+            <option value="recordings">Recordings</option>
+            <option value="playlists">Playlists</option>
+          </select>
+          <span class="count-pill" id="prCount">0</span>
+        </div>
+        <div class="toolbar-actions">
+          <button class="dark" id="prQueueAll">Queue all recordings</button>
+          <button class="ghost" id="prExport">Export ▾</button>
+        </div>
+        <div id="prList" style="margin-top:8px"></div>
+        <button class="load-more hidden" id="prLoadMore">Load more</button>
+      </div>
+
+      <!-- ============ QUEUE PANE ============ -->
+      <div class="pane" id="paneQueue">
+        <div class="toolbar">
+          <span class="count-pill" id="qStats">0 total</span>
+          <span class="grow" style="flex:1"></span>
+        </div>
+        <div class="toolbar-actions">
+          <button class="dark" id="qRun">Run queue</button>
+          <button class="ghost" id="qClear">Clear all</button>
+        </div>
+        <div id="qList" style="margin-top:8px"></div>
+      </div>
+
+      <div class="foot">
+        <b>Tip:</b> Press play on the performance so audio streams — the extension captures the CDN URL the moment it loads.
+      </div>
+
+      <a class="promo" href="https://smule-downloader.online/" target="_blank" rel="noopener noreferrer">
+        <div class="promo-icon">
+          <svg viewBox="0 0 32 32" fill="none">
+            <rect x="11" y="4" width="10" height="12" rx="5" stroke="#FAF5EC" stroke-width="2.5"/>
+            <path d="M16 16 V24" stroke="#FAF5EC" stroke-width="3" stroke-linecap="square"/>
+            <path d="M9 22 L16 29 L23 22" stroke="#FAF5EC" stroke-width="3" stroke-linejoin="miter" stroke-linecap="square" fill="none"/>
+          </svg>
+        </div>
+        <div class="promo-text">
+          <div class="promo-title">Try the web tool</div>
+          <div class="promo-sub">smule-downloader.online · no install</div>
+        </div>
+        <span class="promo-arrow">→</span>
+      </a>
+    </main>
+
+    <!-- ============ SETTINGS DRAWER ============ -->
+    <div class="drawer" id="drawer">
+      <div class="drawer-inner">
+        <h3>Settings</h3>
+
+        <div class="fld">
+          <div class="title">Preferred format for bulk queue</div>
+          <label><input type="radio" name="fmt" value="audio"> Audio (M4A/MP3) — recommended</label>
+          <label><input type="radio" name="fmt" value="video"> Video (MP4) — when available</label>
+        </div>
+
+        <div class="fld">
+          <div class="title">Filenames</div>
+          <label>
+            <input type="checkbox" id="setAutoName">
+            <span>Smart names — <b>Song Title - Singers.m4a</b></span>
+          </label>
+          <label>
+            <input type="checkbox" id="setAskSaveAs">
+            <span>Show "Save As…" dialog for every download</span>
+          </label>
+        </div>
+
+        <div class="fld">
+          <div class="title">About</div>
+          <div style="font-size:10.5px; line-height:1.5; color:var(--muted)">
+            Smule Downloader v1.2 — grabs Smule's CDN links locally. Zero tracking, zero accounts, zero external servers.
+          </div>
+          <a href="https://smule-downloader.online/" target="_blank" rel="noopener noreferrer"
+             style="display:block; margin-top:10px; padding:8px; text-align:center;
+                    background:var(--orange); color:#fff; border:2px solid var(--border);
+                    font-size:10px; font-weight:900; letter-spacing:0.14em; text-transform:uppercase;
+                    text-decoration:none; box-shadow:2px 2px 0 0 var(--border);">
+            Visit smule-downloader.online →
+          </a>
+        </div>
+
+        <button class="dark close" id="closeDrawer">Close</button>
+      </div>
+    </div>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

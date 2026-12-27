@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "Smule Downloader",
+  "version": "1.2.0",
+  "description": "Grab direct MP3/MP4 CDN links from Smule performances, playlists and full user profiles — with smart filenames, cover art preview, search, sort, bulk queue and M3U/CSV/JSON export.",
+  "permissions": ["webRequest", "storage", "downloads", "activeTab", "tabs", "scripting"],
+  "host_permissions": [
+    "*://*.smule.com/*",
+    "*://*.cloudfront.net/*",
+    "*://*.amazonaws.com/*",
+    "*://*.smcdn.co/*",
+    "*://*.smule-cdn.com/*",
+    "*://*.smxd.io/*"
+  ],
+  "background": { "service_worker": "background.js" },
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon.png",
+      "48": "icons/icon.png",
+      "128": "icons/icon.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon.png",
+    "48": "icons/icon.png",
+    "128": "icons/icon.png"
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://*.smule.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

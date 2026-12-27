@@ -1,0 +1,12 @@
+{
+  "name": "Smule Downloader — Smule Downloader",
+  "short_name": "Smule Downloader",
+  "description": "Fast, free Smule downloader for audio and video.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4e9d7",
+  "theme_color": "#e26a2c",
+  "icons": [
+    { "src": "/favicon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
